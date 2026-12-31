@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Two Cards</title>
+<meta name="claude:search" content="Two Cards is an offline pass-and-play truth or dare card game for 2 to 6 players. Pick a mood (funny, romantic, intimacy or adventure), enter your names, then take turns flipping a Truth card or a Dare card. Dark medieval look with gold borders and candlelit glow. Forty cards in total, no repeats until a deck runs out.">
+<style>
+:root{--bg:#120e0a;--panel:#1d1610;--gold:#c9a24a;--ink:#f1e6d0;--wine:#8e2433;--wine2:#4a0f19;--blue:#2b4f9a;--blue2:#13254d;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(ellipse at 50% 0,#33230f,var(--bg) 65%);color:var(--ink);font-family:"Palatino Linotype",Palatino,Georgia,serif;font-size:18px;display:flex;justify-content:center;overflow-y:auto}
+[hidden]{display:none!important}
+main{width:100%;max-width:480px;padding:22px 20px 32px}
+.screen{display:none;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.screen.on{display:flex}
+h1{font-size:3rem;font-weight:400;font-style:italic;color:var(--gold);margin:14px 0 0;text-shadow:0 0 24px rgba(201,162,74,.45)}
+h2{font-size:1.7rem;font-weight:400;margin:0}
+p{margin:0;line-height:1.5}
+.sub{opacity:.75;font-style:italic}
+.small{font-size:.9rem}
+.stack{display:flex;flex-direction:column;gap:12px;width:100%}
+button{font:inherit;color:var(--ink);background:var(--panel);border:2px solid var(--gold);border-radius:6px;padding:14px 18px;min-height:52px;cursor:pointer;width:100%}
+button small{display:block;opacity:.7;font-style:italic;font-size:.85rem}
+button.gold{background:linear-gradient(#dcb85e,#a8812f);color:#1a1208;font-weight:700}
+button.ghost{border-color:transparent;opacity:.75;min-height:44px}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+input{font:inherit;width:100%;padding:13px;border-radius:6px;border:1px solid var(--gold);background:#0b0805;color:var(--ink)}
+.cards{display:flex;gap:14px;width:100%;justify-content:center;margin:6px 0}
+.card{width:46%;aspect-ratio:2/3;padding:0;border:0;background:none;min-height:0;perspective:900px}
+.in{display:block;position:relative;width:100%;height:100%;transition:transform .7s;transform-style:preserve-3d}
+.card.flip .in{transform:rotateY(180deg)}
+.f{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;border:3px solid var(--gold);border-radius:12px;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 0 22px rgba(201,162,74,.22)}
+.f::after{content:"";position:absolute;inset:7px;border:1px solid rgba(201,162,74,.7);border-radius:7px}
+.front{font-size:1.9rem;font-style:italic}
+.truth .front{background:linear-gradient(160deg,var(--wine),var(--wine2))}
+.dare .front{background:linear-gradient(160deg,var(--blue),var(--blue2))}
+.rev{transform:rotateY(180deg);background:var(--ink);color:#1b1209;font-size:1.2rem;line-height:1.4;padding:22px}
+.rev b{font-weight:400;font-style:italic;color:#7a5a1a;font-size:1.05rem}
+.cards.picked .card:not(.flip){display:none}
+.cards.picked .card.flip{width:min(88%,340px)}
+.gate{display:none;position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.82);align-items:center;justify-content:center;padding:20px}
+.gate.on{display:flex}
+.box{background:var(--panel);border:2px solid var(--gold);border-radius:10px;padding:24px;max-width:420px;display:flex;flex-direction:column;gap:14px;text-align:center}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:reduce){.in{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<section id="home" class="screen on">
+<h1>Two Cards</h1>
+<p class="sub">Pick a mood, then choose Truth or Dare.</p>
+<div id="cats" class="stack"></div>
+</section>
+
+<section id="setup" class="screen">
+<h2>Who is playing?</h2>
+<p class="sub">Two to six players. Pass the device after each turn.</p>
+<div id="names" class="stack"></div>
+<button id="add" type="button">Add a player</button>
+<button id="start" type="button" class="gold" disabled>Start game</button>
+<button id="back" type="button" class="ghost">Back</button>
+</section>
+
+<section id="game" class="screen">
+<p id="meta" class="sub"></p>
+<h2 id="who"></h2>
+<div id="box" class="cards">
+<button type="button" class="card truth" id="c-truth" aria-label="Truth card. Tap to reveal."><span class="in"><span class="f front">Truth</span><span class="f rev"><b>Truth</b><span id="p-truth"></span></span></span></button>
+<button type="button" class="card dare" id="c-dare" aria-label="Dare card. Tap to reveal."><span class="in"><span class="f front">Dare</span><span class="f rev"><b>Dare</b><span id="p-dare"></span></span></span></button>
+</div>
+<p id="note" class="sub"></p>
+<div id="actions" class="stack" hidden>
+<button id="done" type="button" class="gold">Done, next player</button>
+<button id="skip" type="button">Skip, next player</button>
+</div>
+<p class="sub small">Skip anything that makes you uncomfortable.</p>
+<button id="quit" type="button" class="ghost">Restart game</button>
+</section>
+</main>
+
+<div id="gate" class="gate"><div class="box" role="dialog" aria-modal="true" aria-labelledby="gt">
+<h2 id="gt">Intimacy is for adults</h2>
+<p>Dares here can include hugs and kisses, and only when both players say yes. Anyone can skip any card.</p>
+<button id="ok" type="button" class="gold">I am 18 or older</button>
+<button id="no" type="button">Go back</button>
+</div></div>
+<div id="live" class="sr" aria-live="polite"></div>
+
+<script id="data" type="application/json">[
+{"id":"FUN-TR-001","category":"funny","type":"truth","level":1,"text":"What is the most embarrassing thing you have ever said in front of a crowd?"},
+{"id":"FUN-TR-002","category":"funny","type":"truth","level":1,"text":"What is the weirdest thing you do when you are home alone?"},
+{"id":"FUN-TR-003","category":"funny","type":"truth","level":2,"text":"What childhood habit would be hilarious if you still did it today?"},
+{"id":"FUN-TR-004","category":"funny","type":"truth","level":2,"text":"What is your most ridiculous opinion, and will you defend it right now?"},
+{"id":"FUN-TR-005","category":"funny","type":"truth","level":3,"text":"What is the worst lie you have ever been caught telling?"},
+{"id":"FUN-DA-001","category":"funny","type":"dare","level":1,"text":"Talk in a dramatic movie-trailer voice until your next turn."},
+{"id":"FUN-DA-002","category":"funny","type":"dare","level":1,"text":"Do your best impression of another player. The group guesses who it is."},
+{"id":"FUN-DA-003","category":"funny","type":"dare","level":2,"text":"Invent a fake product and pitch it to the group in 20 seconds."},
+{"id":"FUN-DA-004","category":"funny","type":"dare","level":2,"text":"Strut across the room like a runway model, with full attitude."},
+{"id":"FUN-DA-005","category":"funny","type":"dare","level":3,"text":"Sing the happy birthday song as dramatically as an opera singer."},
+{"id":"ROM-TR-001","category":"romantic","type":"truth","level":1,"text":"What is the most romantic thing you have ever seen in a movie?"},
+{"id":"ROM-TR-002","category":"romantic","type":"truth","level":1,"text":"Describe your perfect first date in three sentences."},
+{"id":"ROM-TR-003","category":"romantic","type":"truth","level":2,"text":"What is a small gesture that instantly makes you like someone?"},
+{"id":"ROM-TR-004","category":"romantic","type":"truth","level":3,"text":"When did you first realize you had a crush on someone, and what gave it away?"},
+{"id":"ROM-TR-005","category":"romantic","type":"truth","level":4,"text":"What does being loved well look like to you?"},
+{"id":"ROM-DA-001","category":"romantic","type":"dare","level":1,"text":"Give the player on your left a sincere, over-the-top compliment."},
+{"id":"ROM-DA-002","category":"romantic","type":"dare","level":2,"text":"Recite a three-line love poem about the nearest object."},
+{"id":"ROM-DA-003","category":"romantic","type":"dare","level":2,"text":"Make up a pickup line and deliver it to a player with a straight face."},
+{"id":"ROM-DA-004","category":"romantic","type":"dare","level":3,"text":"Hold a player’s hand and describe your perfect evening together, if they say yes."},
+{"id":"ROM-DA-005","category":"romantic","type":"dare","level":4,"text":"Look into a player’s eyes for 15 seconds, then tell them one thing you like about them."},
+{"id":"INT-TR-001","category":"intimacy","type":"truth","level":1,"text":"What is a feeling you have been carrying around this week that nobody knows about?"},
+{"id":"INT-TR-003","category":"intimacy","type":"truth","level":2,"text":"What is something you pretend not to care about but secretly do?"},
+{"id":"INT-TR-009","category":"intimacy","type":"truth","level":3,"text":"What is a fear you have never said out loud?"},
+{"id":"INT-TR-014","category":"intimacy","type":"truth","level":4,"text":"What part of yourself do you hide when you meet new people?"},
+{"id":"INT-TR-022","category":"intimacy","type":"truth","level":5,"text":"What memory still stings every time it comes back?"},
+{"id":"INT-DA-001","category":"intimacy","type":"dare","level":1,"text":"Tell the player on your right one thing you genuinely admire about them."},
+{"id":"INT-DA-004","category":"intimacy","type":"dare","level":2,"text":"Give the player of your choice a real hug lasting at least 5 seconds, if they say yes."},
+{"id":"INT-DA-012","category":"intimacy","type":"dare","level":3,"text":"Give a player a kiss on the cheek, only if they say yes."},
+{"id":"INT-DA-016","category":"intimacy","type":"dare","level":4,"text":"Cuddle side by side with a player for 30 seconds, no talking, if you both agree."},
+{"id":"INT-DA-021","category":"intimacy","type":"dare","level":5,"text":"Kiss a player on the lips for 15 seconds, only if you both say yes out loud first."},
+{"id":"ADV-TR-001","category":"adventure","type":"truth","level":1,"text":"What is the bravest thing you have ever done?"},
+{"id":"ADV-TR-002","category":"adventure","type":"truth","level":1,"text":"Which place in the world would you drop everything to visit tomorrow?"},
+{"id":"ADV-TR-003","category":"adventure","type":"truth","level":2,"text":"What is the most spontaneous decision you have ever made?"},
+{"id":"ADV-TR-004","category":"adventure","type":"truth","level":3,"text":"What is a risk you wish you had taken?"},
+{"id":"ADV-TR-005","category":"adventure","type":"truth","level":4,"text":"What would you do if you knew you could not fail?"},
+{"id":"ADV-DA-001","category":"adventure","type":"dare","level":1,"text":"Do ten jumping jacks while telling the story of your last trip."},
+{"id":"ADV-DA-002","category":"adventure","type":"dare","level":2,"text":"Close your eyes and describe this room from memory. The group scores you."},
+{"id":"ADV-DA-003","category":"adventure","type":"dare","level":2,"text":"Invent a secret handshake with another player in 20 seconds and perform it."},
+{"id":"ADV-DA-004","category":"adventure","type":"dare","level":3,"text":"Tell a 30-second story using three words the group shouts at you."},
+{"id":"ADV-DA-005","category":"adventure","type":"dare","level":3,"text":"Balance a book on your head and walk across the room without dropping it."}
+]</script>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const cards=JSON.parse($('#data').textContent);
+const CATS=[['funny','Funny','Laughs and chaos'],['romantic','Romantic','Sweet and flirty'],['intimacy','Intimacy','Bold and close, 18+'],['adventure','Adventure','Dares and daydreams']];
+let cat,names,turn,decks,cur;
+const go=id=>$$('.screen').forEach(s=>s.classList.toggle('on',s.id===id));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+CATS.forEach(([k,n,d])=>{const b=document.createElement('button');b.type='button';b.innerHTML=n+'<small>'+d+'</small>';
+  b.onclick=()=>{cat=k;if(k==='intimacy')$('#gate').classList.add('on');else go('setup')};$('#cats').append(b)});
+$('#ok').onclick=()=>{$('#gate').classList.remove('on');go('setup')};
+$('#no').onclick=()=>$('#gate').classList.remove('on');
+
+const box=$('#names');
+const filled=()=>[...box.children].map(i=>i.value.trim()).filter(Boolean);
+const check=()=>{$('#start').disabled=filled().length<2};
+function addName(){if(box.children.length>=6)return;const i=document.createElement('input');
+  i.placeholder='Player '+(box.children.length+1);i.maxLength=16;i.setAttribute('aria-label',i.placeholder);i.oninput=check;
+  box.append(i);$('#add').hidden=box.children.length>=6}
+$('#add').onclick=()=>{addName();box.lastChild.focus()};
+$('#back').onclick=()=>go('home');
+addName();addName();
+
+$('#start').onclick=()=>{names=filled();turn=0;decks={};
+  ['truth','dare'].forEach(t=>decks[t]={l:shuffle(cards.filter(c=>c.category===cat&&c.type===t)),p:0});
+  go('game');ready()};
+
+function ready(){cur=null;$('#box').className='cards';$$('.card').forEach(c=>c.classList.remove('flip'));
+  $('#actions').hidden=true;$('#note').textContent='';
+  $('#who').textContent=names[turn%names.length]+'’s turn';
+  $('#meta').textContent=CATS.find(c=>c[0]===cat)[1]+', turn '+(turn+1)}
+
+function pick(t){if(cur)return;const d=decks[t];let note='';
+  if(d.p>=d.l.length){const prev=d.l[d.l.length-1];d.l=shuffle(d.l);
+    if(d.l.length>1&&d.l[0]===prev)d.l.push(d.l.shift());d.p=0;note='Reshuffling the '+t+' deck.'}
+  cur=d.l[d.p++];$('#box').classList.add('picked');$('#c-'+t).classList.add('flip');
+  $('#p-'+t).textContent=cur.text;$('#live').textContent=t+': '+cur.text;
+  $('#note').textContent=note;$('#actions').hidden=false}
+$('#c-truth').onclick=()=>pick('truth');
+$('#c-dare').onclick=()=>pick('dare');
+$('#done').onclick=$('#skip').onclick=()=>{turn++;ready()};
+$('#quit').onclick=()=>{decks=null;cur=null;go('home')};
+</script>
+</body>
+</html>
